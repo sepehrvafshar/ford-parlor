@@ -6,6 +6,7 @@
    detected surface: the visitor taps where the model should stand. */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createTrackingStability} from './ar-tracking.js';
 
 const ENGINE = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js';
 const MODEL = 'ford-parlor-ar-table.glb';
@@ -55,15 +56,39 @@ function loadModel() {
   return modelPromise;
 }
 
+// Same startup gate as Skopiora: tracking must be NORMAL and steady for a moment before a tap places the model.
+function createReadiness({durationMs = 1200, minFrames = 12, maxGapMs = 250} = {}) {
+  let since = null, last = null, frames = 0, ready = false;
+  const reset = () => { since = last = null; frames = 0; ready = false; };
+  return {
+    get ready() { return ready; }, reset,
+    update(status, now, reason, poseSteady, placed) {
+      if (status !== 'NORMAL' || reason === 'INITIALIZING' || !Number.isFinite(now)) { reset(); return false; }
+      if (ready) { last = now; return true; }
+      if (last !== null && (now < last || now - last > maxGapMs)) reset();
+      if (since === null) since = now;
+      last = now; frames++;
+      ready = placed ? frames >= 3 && now - since >= 100 : poseSteady && frames >= minFrames && now - since >= durationMs;
+      return ready;
+    },
+  };
+}
+// Show the whole camera picture, never a cropped part of it.
+function fitVideo(width, height, videoWidth, videoHeight) {
+  if (!(width > 0 && height > 0 && videoWidth > 0 && videoHeight > 0)) return null;
+  const k = Math.min(width / videoWidth, height / videoHeight), w = videoWidth * k, h = videoHeight * k;
+  return {x: (width - w) / 2, y: (height - h) / 2, width: w, height: h};
+}
+
 export function setupAR() {
   const button = $('bAR'), overlay = $('arlive'), msg = $('armsg'), close = $('arclose'), again = $('aragain'), host = $('arstage');
   let epoch = 0, canvas, stream, scene, camera, root, XR8, handleResize, handleKey;
-  let placed = false, tracking = '', since = null, origin = null, moved = false, ready = false;
+  let placed = false, ready = false, videoSize = null, engineSize = null, stab, readiness;
   let yaw = 0, scale = 1, gesture = null;
   const pointers = new Map();
 
   const say = key => { if (msg.dataset.key !== key) { msg.dataset.key = key; msg.textContent = MSG[key]; } };
-  const status = () => !placed ? (ready ? 'place' : 'moving') : (tracking === 'NORMAL' ? 'placed' : 'lost');
+  const status = () => !placed ? (ready ? 'place' : 'moving') : (ready ? 'placed' : 'lost');
 
   function stop() {
     epoch++;
@@ -71,8 +96,8 @@ export function setupAR() {
     stream?.getTracks().forEach(t => t.stop()); stream = null;
     removeEventListener('resize', handleResize); removeEventListener('orientationchange', handleResize);
     document.removeEventListener('keydown', handleKey);
-    canvas?.remove(); canvas = scene = camera = root = null;
-    placed = ready = moved = false; tracking = ''; since = origin = gesture = null; pointers.clear();
+    canvas?.remove(); canvas = scene = camera = root = null; host.removeAttribute('style');
+    placed = ready = false; videoSize = engineSize = null; gesture = null; pointers.clear();
     again.hidden = true;
   }
   function closeAR() {
@@ -85,7 +110,8 @@ export function setupAR() {
 
   const uvAt = (x, y) => {
     const r = canvas.getBoundingClientRect();
-    return r.width && r.height ? {x: (x - r.left) / r.width, y: (y - r.top) / r.height} : null;
+    const u = (x - r.left) / r.width, v = (y - r.top) / r.height;
+    return r.width && r.height && u >= 0 && u <= 1 && v >= 0 && v <= 1 ? {x: u, y: v} : null;
   };
   const rayPoint = (uv, plane) => {
     camera.updateMatrixWorld(true);
@@ -173,12 +199,27 @@ export function setupAR() {
       canvas = document.createElement('canvas');
       canvas.setAttribute('aria-label', 'Camera view. Tap to place the model of the parlor.');
       host.append(canvas);
+      // The engine does not always report the picture size, so it is also read from the camera stream.
+      const streamSize = () => {
+        const t = stream?.getVideoTracks()[0]?.getSettings?.();
+        if (!t?.width || !t?.height) return null;
+        const portrait = innerHeight >= innerWidth;
+        return (t.height >= t.width) === portrait ? {width: t.width, height: t.height} : {width: t.height, height: t.width};
+      };
       handleResize = () => {
         if (!canvas) return;
-        const r = Math.min(devicePixelRatio || 1, 2);
-        canvas.width = Math.round(innerWidth * r); canvas.height = Math.round(innerHeight * r);
+        videoSize = engineSize ?? streamSize();
+        // The engine rewrites the canvas style, so the picture is fitted by sizing its container instead.
+        const box = overlay.getBoundingClientRect();
+        const fit = videoSize ? fitVideo(box.width, box.height, videoSize.width, videoSize.height) : {x: 0, y: 0, width: box.width, height: box.height};
+        if (!fit) return;
+        Object.assign(host.style, {left: `${fit.x}px`, top: `${fit.y}px`, width: `${fit.width}px`, height: `${fit.height}px`, right: 'auto', bottom: 'auto'});
+        const r = Math.min(devicePixelRatio || 1, 2), w = Math.round(fit.width * r), h = Math.round(fit.height * r);
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
       };
       handleResize(); addEventListener('resize', handleResize); addEventListener('orientationchange', handleResize);
+      stab = createTrackingStability(); readiness = createReadiness();
       XR8.clearCameraPipelineModules();
       XR8.XrController.configure({disableWorldTracking: false, scale: 'responsive'});
       XR8.addCameraPipelineModules([
@@ -187,8 +228,12 @@ export function setupAR() {
           name: 'ford-parlor-ar',
           onCameraStatusChange: ({status: s, stream: got}) => {
             if (token !== epoch) { got?.getTracks().forEach(t => t.stop()); return; }
-            if (got) stream = got;
+            if (got) { stream = got; handleResize?.(); }
             if (s === 'failed') fail('failed');
+          },
+          onVideoSizeChange: ({videoWidth, videoHeight}) => {
+            if (token !== epoch) return;
+            engineSize = {width: videoWidth, height: videoHeight}; handleResize();
           },
           onStart: () => {
             if (token !== epoch) return;
@@ -208,16 +253,16 @@ export function setupAR() {
           },
           onUpdate: ({processCpuResult}) => {
             if (token !== epoch || !root) return;
-            const r = processCpuResult?.reality; if (!r) return;
-            const now = performance.now();
-            tracking = r.trackingStatus === 'NORMAL' && r.trackingReason !== 'INITIALIZING' ? 'NORMAL' : 'LIMITED';
-            if (tracking === 'NORMAL') {
-              since ??= now;
-              const p = r.position;
-              if (p) { origin ??= {x: p.x, y: p.y, z: p.z}; if (Math.hypot(p.x - origin.x, p.y - origin.y, p.z - origin.z) > .05) moved = true; }
-              ready = ready || (now - since > 1000 && moved);
-            } else { since = null; origin = null; moved = false; if (!placed) ready = false; }
-            if (placed) root.visible = tracking === 'NORMAL';
+            const r = processCpuResult?.reality;
+            if (!r) { stab.missing(); return; }
+            const next = r.trackingStatus ?? 'LIMITED', now = performance.now();
+            if (next !== 'NORMAL' || r.trackingReason === 'INITIALIZING') stab.interrupt();
+            const q = next === 'NORMAL' && r.trackingReason !== 'INITIALIZING' ? stab.observe(r, now) : {valid: false, steady: false};
+            if (q.discontinuous && !placed) readiness.reset();
+            ready = readiness.update(q.valid ? next : 'LIMITED', now, r.trackingReason, q.steady && stab.translationObserved, placed);
+            // Draw with the smoothed camera pose. The engine keeps its own pose for tracking.
+            if (q.valid) stab.apply(camera);
+            root.visible = placed && ready;
             say(status());
           },
           onException: () => fail('failed'),

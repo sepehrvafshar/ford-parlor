@@ -12,6 +12,7 @@ const ENGINE = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/x
 const MODEL = 'ford-parlor-ar-table.glb';
 const DEPTH = 0.9;            // scene units in front of the camera at first placement
 const MIN = 0.5, MAX = 3;     // pinch range, as a multiple of the 1:20 size
+const FULL = 20;              // 20 x the 1:20 model is the size written on the sheets
 const $ = id => document.getElementById(id);
 
 const MSG = {
@@ -21,6 +22,7 @@ const MSG = {
   light: 'Tracking is not ready. Try a brighter view with visible room details, and keep moving the phone gently sideways.',
   place: 'Tap where the model should stand. A table or the floor works.',
   placed: 'Drag to turn it. Pinch to resize.',
+  full: 'Full size. Walk around inside it and drag to turn it until it lines up with your room. Size and floor height are approximate.',
   lost: 'Tracking lost. Move the phone slowly until the model comes back.',
   motion: 'Motion access was not allowed. Allow Motion & Orientation for this site in Safari settings, then try again.',
   failed: 'AR could not start. Check camera and motion permissions, then try again.',
@@ -83,15 +85,15 @@ function fitVideo(width, height, videoWidth, videoHeight) {
 }
 
 export function setupAR() {
-  const button = $('bAR'), overlay = $('arlive'), msg = $('armsg'), close = $('arclose'), again = $('aragain'), host = $('arstage');
+  const button = $('bAR'), overlay = $('arlive'), msg = $('armsg'), close = $('arclose'), again = $('aragain'), sizeBtn = $('arsize'), host = $('arstage');
   let epoch = 0, canvas, stream, scene, camera, root, XR8, handleResize, handleKey;
-  let startedAt = 0, placed = false, ready = false, videoSize = null, engineSize = null, stab, readiness;
+  let startedAt = 0, full = false, tableState = null, placed = false, ready = false, videoSize = null, engineSize = null, stab, readiness;
   let yaw = 0, scale = 1, gesture = null;
   const pointers = new Map();
 
   const say = key => { if (msg.dataset.key !== key) { msg.dataset.key = key; msg.textContent = MSG[key]; } };
   const status = () => {
-    if (placed) return ready ? 'placed' : 'lost';
+    if (placed) return ready ? (full ? 'full' : 'placed') : 'lost';
     if (ready) return 'place';
     if (performance.now() - startedAt > 12000) return 'light';
     return stab?.translationObserved ? 'steady' : 'moving';
@@ -105,7 +107,7 @@ export function setupAR() {
     document.removeEventListener('keydown', handleKey);
     canvas?.remove(); canvas = scene = camera = root = null; host.removeAttribute('style');
     placed = ready = false; videoSize = engineSize = null; gesture = null; pointers.clear();
-    again.hidden = true;
+    again.hidden = sizeBtn.hidden = true; resetSize();
   }
   function closeAR() {
     stop(); overlay.hidden = true; document.documentElement.classList.remove('ar-open');
@@ -113,7 +115,22 @@ export function setupAR() {
   }
   function fail(key) { if (!overlay.hidden) { stop(); say(key); } }
   close.onclick = closeAR;
-  again.onclick = () => { placed = false; if (root) root.visible = false; again.hidden = true; say(status()); };
+  function resetSize() { full = false; tableState = null; sizeBtn.textContent = 'Full size'; }
+  again.onclick = () => { placed = false; resetSize(); if (root) root.visible = false; again.hidden = sizeBtn.hidden = true; say(status()); };
+  // Full size: 20 x the table model, with its center under the phone and its floor at the height the engine
+  // assumes for the floor (the starting camera height is 1.6 units). Both are estimates, not measurements.
+  sizeBtn.onclick = () => {
+    if (!placed || !root) return;
+    if (!full) {
+      tableState = {position: root.position.clone(), yaw, scale};
+      root.position.set(camera.position.x, 0, camera.position.z); scale = FULL; full = true;
+      sizeBtn.textContent = 'Table size';
+    } else {
+      root.position.copy(tableState.position); yaw = tableState.yaw; scale = tableState.scale;
+      resetSize();
+    }
+    pose(); say(status());
+  };
 
   const uvAt = (x, y) => {
     const r = canvas.getBoundingClientRect();
@@ -139,7 +156,7 @@ export function setupAR() {
     const point = rayPoint(uv, cameraPlane(center));
     if (!point) return;
     root.position.copy(point); yaw = 0; scale = 1; pose();
-    placed = true; root.visible = true; again.hidden = false; say(status());
+    placed = true; root.visible = true; again.hidden = sizeBtn.hidden = false; say(status());
   }
   function bindGestures() {
     const el = canvas;
@@ -166,11 +183,11 @@ export function setupAR() {
         const [a, b] = [...pointers.values()];
         const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}, uv = uvAt(mid.x, mid.y);
         const p = uv && rayPoint(uv, gesture.plane);
-        if (p) root.position.copy(gesture.position).add(p.sub(gesture.start));
+        if (p && !full) root.position.copy(gesture.position).add(p.sub(gesture.start));
         const angle = Math.atan2(b.y - a.y, b.x - a.x);
         gesture.turn += Math.atan2(Math.sin(angle - gesture.angle), Math.cos(angle - gesture.angle));
         gesture.angle = angle; yaw = gesture.yaw - gesture.turn;
-        scale = THREE.MathUtils.clamp(gesture.scale * Math.hypot(b.x - a.x, b.y - a.y) / gesture.distance, MIN, MAX);
+        if (!full) scale = THREE.MathUtils.clamp(gesture.scale * Math.hypot(b.x - a.x, b.y - a.y) / gesture.distance, MIN, MAX);
         pose();
       }
     });

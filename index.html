@@ -181,8 +181,9 @@ body.ready .tools,body.ready .cue{animation:rise .5s .1s var(--ease) backwards}
 .arlive{position:fixed;inset:0;z-index:100;background:#000;touch-action:none}
 .arlive[hidden]{display:none}
 .arstage{position:absolute;inset:0;touch-action:none}.arstage canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
-.arbtn{position:absolute;z-index:2;top:max(.6rem,env(safe-area-inset-top));min-height:44px;padding:0 1.1rem;border:0;border-radius:999px;background:var(--solid);color:var(--ink);font:inherit;font-weight:600}
-.arclose{right:.6rem}.aragain{left:.6rem}
+.artop{position:absolute;z-index:2;left:.6rem;right:.6rem;top:max(.6rem,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:.5rem}
+.arbtn{min-height:44px;padding:0 1.1rem;border:0;border-radius:999px;background:var(--solid);color:var(--ink);font:inherit;font-weight:600}
+.arclose{margin-left:auto}
 .armsg{position:absolute;z-index:2;left:.6rem;right:.6rem;bottom:calc(5.2rem + env(safe-area-inset-bottom));max-width:26rem;margin:0 auto;padding:.7rem 1rem;border-radius:.8rem;text-align:center}
 .arcredit{position:absolute;z-index:2;left:.6rem;right:.6rem;bottom:max(.6rem,env(safe-area-inset-bottom));max-width:34rem;margin:0 auto;padding:.4rem .7rem;border-radius:.6rem;font-size:.72rem;line-height:1.35;text-align:center;color:var(--mute)}
 html.ar-open{overflow:hidden}
@@ -276,7 +277,7 @@ body.home .actions{margin-left:auto}
 <div class="intro">
 <h1>I rebuilt this parlor from the survey drawings</h1>
 <p>This is the room as surveyors measured it in January 1935. It is not a picture of 1774, and I have not checked it against the house today.</p>
-<p id="arhow" hidden>View in AR opens your camera with a small model of the room, 1:20, about a foot across. Tap where it should stand, such as a table or the floor. I left the ceiling and floor off so your own room shows through.</p>
+<p id="arhow" hidden>View in AR opens your camera with a small model of the room, 1:20, about a foot across. Tap where it should stand, such as a table or the floor. I left the ceiling and floor off so your own room shows through. Once it is placed, Full size puts you inside the room. That needs about 21 ft x 20 ft of clear floor, and the size is approximate.</p>
 <div class="meter" id="meter" aria-hidden="true"></div>
 </div>
 <div id="schedule" tabindex="-1"></div>
@@ -385,8 +386,11 @@ body.home .actions{margin-left:auto}
 
 <div class="arlive" id="arlive" role="dialog" aria-modal="true" aria-label="AR view" hidden>
 <div class="arstage" id="arstage"></div>
-<button type="button" class="arbtn arclose" id="arclose">Close AR</button>
+<div class="artop">
 <button type="button" class="arbtn aragain" id="aragain" hidden>Place again</button>
+<button type="button" class="arbtn arsize" id="arsize" hidden>Full size</button>
+<button type="button" class="arbtn arclose" id="arclose">Close AR</button>
+</div>
 <p class="armsg glass" id="armsg" role="status" aria-live="polite"></p>
 <p class="arcredit glass">AR runs on the XR Engine, &copy; 2026 Niantic Spatial, Inc., under the <a href="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/LICENSE" target="_blank" rel="noopener">XR Engine License Agreement</a>. The engine is provided as is, without warranties.</p>
 </div>

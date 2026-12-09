@@ -114,3 +114,15 @@ export function cardHTML(id) {
     <p class="evv">${esc(e.value)}</p>
     <p class="evs">HABS sheet ${esc(e.sheet)}${c ? `. ${esc(c.caption)}` : ''}</p>`;
 }
+
+/* Where the card goes. Beside the tapped point when there is room; on a narrow screen it becomes a strip
+   across the half that the point is not in, so the point and the rest of the model stay tappable. */
+export function cardSpot(el, p, w, h, top = 8, bottom = h - 8) {
+  const narrow = w < 34 * 16;
+  el.classList.toggle('strip', narrow);
+  el.style.maxHeight = narrow ? `${Math.max(120, (bottom - top) / 2 - 8)}px` : '';
+  const cw = el.offsetWidth, ch = el.offsetHeight;
+  if (narrow) return [8, p.y < (top + bottom) / 2 ? Math.max(top, bottom - ch) : top];
+  const right = p.x + 18 + cw <= w - 8;
+  return [right ? p.x + 18 : Math.max(8, p.x - 18 - cw), Math.min(Math.max(8, p.y - ch / 2), h - ch - 8)];
+}

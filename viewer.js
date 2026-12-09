@@ -7,7 +7,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
-import {loadDrawings,addDrawings,labelPoint,labelText,cardHTML} from './drawings.js';
+import {loadDrawings,addDrawings,labelPoint,labelText,cardHTML,cardSpot} from './drawings.js';
 
 const $=id=>document.getElementById(id);
 const {state,byId,select,clear}=window.parlor;
@@ -1051,8 +1051,7 @@ function openCard(id,point){
 function placeCard(){
   if(card.id&&state.sel!==card.id){card.id=null;card.el.hidden=true}
   if(!card.id)return;
-  const{w,h}=viewSize(),p=toScreen(card.p),cw=card.el.offsetWidth,ch=card.el.offsetHeight;
-  const right=p.x+18+cw<=w-8,x=right?p.x+18:Math.max(8,p.x-18-cw),y=Math.min(Math.max(8,p.y-ch/2),h-ch-8);
+  const{w,h}=viewSize(),p=toScreen(card.p),[x,y]=cardSpot(card.el,p,w,h);
   card.el.style.transform=`translate(${x}px,${y}px)`;
   card.el.style.setProperty('--ax',`${p.x-x}px`);card.el.style.setProperty('--ay',`${p.y-y}px`);
 }

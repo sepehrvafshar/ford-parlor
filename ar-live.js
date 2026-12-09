@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createTrackingStability} from './ar-tracking.js';
-import {loadDrawings, addDrawings, labelPoint, labelText, partOf, cardHTML} from './drawings.js';
+import {loadDrawings, addDrawings, labelPoint, labelText, partOf, cardHTML, cardSpot} from './drawings.js';
 
 const ENGINE = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js';
 const MODEL = 'ford-parlor-ar-table.glb';
@@ -105,9 +105,9 @@ export function createAROverlay(host, {onClose} = {}) {
       if (!open) return;
       if (!visible) { card.style.visibility = 'hidden'; return; }
       card.style.visibility = '';
-      const s = toScreen(model.localToWorld(v.copy(open.local)), camera, box), cw = card.offsetWidth, ch = card.offsetHeight;
-      const W = innerWidth, H = innerHeight, right = s.x + 18 + cw <= W - 8;
-      const x = right ? s.x + 18 : Math.max(8, s.x - 18 - cw), y = Math.min(Math.max(8, s.y - ch / 2), H - ch - 8);
+      const s = toScreen(model.localToWorld(v.copy(open.local)), camera, box), [x, y] = cardSpot(card, s, innerWidth, innerHeight,
+        (host.querySelector('.artop')?.getBoundingClientRect().bottom ?? 0) + 8,
+        (host.querySelector('.armsg')?.getBoundingClientRect().top ?? innerHeight) - 8);   // keep the message and the engine credit in view
       card.style.transform = `translate(${x}px,${y}px)`;
       card.style.setProperty('--ax', `${s.x - x}px`); card.style.setProperty('--ay', `${s.y - y}px`);
     },

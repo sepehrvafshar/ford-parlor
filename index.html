@@ -148,6 +148,8 @@ dialog.zoomed p{margin:.7rem 0 0;font-size:.9rem}
 .more button:hover:not(:disabled){background:var(--hover)}
 .more button[aria-pressed=true]::after{content:'✓';font-weight:700}
 .more button:disabled{opacity:.4;cursor:default}
+.arpick{min-width:17rem;max-width:calc(100vw - 1rem)}
+.arpick small{display:block;margin-top:.15rem;color:var(--mute);font-size:.8rem;font-weight:400;line-height:1.3}
 .noar{position:absolute;z-index:6;left:1rem;right:1rem;bottom:4.2rem;max-width:30rem;margin:0 auto;padding:.7rem 1rem;border-radius:.8rem;font-size:.9rem;text-align:center}
 
 /* ---------- toolbar: words with an underline, like tabs on a drawing set ---------- */
@@ -269,7 +271,7 @@ body.home .actions{margin-left:auto}
 <div class="intro">
 <h1>I rebuilt this parlor from the survey drawings</h1>
 <p>This is the room as surveyors measured it in January 1935. It is not a picture of 1774, and I have not checked it against the house today.</p>
-<p id="arhow" hidden>It opens at full size, 19'-6" x 18'-4". Pinch to shrink it if you're short on space. I left the ceiling off so you can look in.</p>
+<p id="arhow" hidden>Choose Table size to set a small model on a table or the floor. Choose Full size to stand inside it at 19'-6" x 18'-4"; that needs about 21 ft x 20 ft of clear floor. I left the ceiling off so you can look in.</p>
 <div class="meter" id="meter" aria-hidden="true"></div>
 </div>
 <div id="schedule" tabindex="-1"></div>
@@ -316,8 +318,12 @@ body.home .actions{margin-left:auto}
 <button type="button" class="tb" id="bSection" aria-pressed="false">Section</button>
 <button type="button" class="tb" id="bMeasure" aria-pressed="false">Measure</button>
 <button type="button" class="tb" id="bSheet" aria-pressed="false">Drawing</button>
-<button type="button" class="tb" id="bAR" disabled>View in AR</button>
+<button type="button" class="tb" id="bAR" aria-expanded="false" aria-controls="arpick" disabled>View in AR</button>
 <button type="button" class="tb" id="bMore" aria-expanded="false" aria-controls="more">More</button>
+</div>
+<div class="more glass arpick" id="arpick" role="group" aria-label="Choose the AR size" hidden>
+<button type="button" id="arTable"><span>Table size<small>1:20, about a foot across</small></span></button>
+<button type="button" id="arFull"><span>Full size<small>19'-6" x 18'-4". Needs about 21 ft x 20 ft of clear floor.</small></span></button>
 </div>
 <div class="more glass" id="more" role="group" aria-label="More options" hidden>
 <button type="button" id="bDims" aria-pressed="true">Dimensions</button>
@@ -573,16 +579,33 @@ function viewerFailed(){
 <!-- AR: the launcher is only downloaded on touch devices, where AR can run -->
 <script type="module">
 if(matchMedia('(pointer: coarse)').matches){
-  const btn=document.getElementById('bAR');
-  const mv=document.createElement('model-viewer');
-  for(const[k,v]of Object.entries({id:'mv',class:'arhost',src:'ford-parlor-ar.glb',loading:'eager',ar:'','ar-modes':'webxr scene-viewer quick-look','ar-scale':'auto','ar-placement':'floor','tone-mapping':'neutral','aria-hidden':'true',tabindex:'-1'}))mv.setAttribute(k,v);
-  btn.onclick=()=>{if(mv.canActivateAR)mv.activateAR();else{const n=document.getElementById('noar');n.hidden=!n.hidden}};
+  const btn=document.getElementById('bAR'),pick=document.getElementById('arpick');
+  const make=(id,src)=>{
+    const mv=document.createElement('model-viewer');
+    for(const[k,v]of Object.entries({id,class:'arhost',src,loading:'eager',ar:'','ar-modes':'webxr scene-viewer quick-look','ar-scale':'auto','ar-placement':'floor','tone-mapping':'neutral','aria-hidden':'true',tabindex:'-1'}))mv.setAttribute(k,v);
+    return mv;
+  };
+  /* two sizes: a 20 ft room rarely fits in the room you are standing in, so the small one comes first */
+  const small=make('mvTable','ford-parlor-ar-table.glb'),full=make('mvFull','ford-parlor-ar.glb');
+  const open=v=>{pick.hidden=!v;btn.setAttribute('aria-expanded',v);if(v)pick.querySelector('button').focus({preventScroll:true})};
+  btn.onclick=()=>{
+    if(small.canActivateAR||full.canActivateAR)open(pick.hidden);
+    else{const n=document.getElementById('noar');n.hidden=!n.hidden}
+  };
+  document.getElementById('arTable').onclick=()=>{open(false);small.activateAR()};
+  document.getElementById('arFull').onclick=()=>{open(false);full.activateAR()};
+  document.addEventListener('pointerdown',ev=>{if(!pick.hidden&&!pick.contains(ev.target)&&!btn.contains(ev.target))open(false)});
+  pick.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();open(false);btn.focus()}});
   await import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js');
-  document.body.appendChild(mv);
+  document.body.append(small,full);
   await customElements.whenDefined('model-viewer');
-  /* the launcher is off screen, so keep the keyboard out of it (the in-AR exit button stays as it is) */
-  const ready=()=>setTimeout(()=>{mv.shadowRoot?.querySelectorAll('.userInput,#default-ar-button').forEach(el=>{el.tabIndex=-1});btn.disabled=false;if(mv.canActivateAR)document.getElementById('arhow').hidden=false},300);
-  if(mv.loaded)ready();else mv.addEventListener('load',ready,{once:true});
+  /* the launchers are off screen, so keep the keyboard out of them (the in-AR exit button stays as it is) */
+  const ready=()=>setTimeout(()=>{
+    for(const mv of[small,full])mv.shadowRoot?.querySelectorAll('.userInput,#default-ar-button').forEach(el=>{el.tabIndex=-1});
+    btn.disabled=false;
+    if(small.canActivateAR||full.canActivateAR)document.getElementById('arhow').hidden=false;
+  },300);
+  if(small.loaded)ready();else small.addEventListener('load',ready,{once:true});
 }
 </script>
 </body>

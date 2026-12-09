@@ -16,7 +16,9 @@ const $ = id => document.getElementById(id);
 
 const MSG = {
   loading: 'Loading AR. Allow camera and motion access if asked.',
-  moving: 'Move the phone slowly from side to side until tracking starts.',
+  moving: 'Move the phone gently sideways so it can track the room. Turning it on the spot does not help.',
+  steady: 'Hold still briefly. Checking camera tracking before placement.',
+  light: 'Tracking is not ready. Try a brighter view with visible room details, and keep moving the phone gently sideways.',
   place: 'Tap where the model should stand. A table or the floor works.',
   placed: 'Drag to turn it. Pinch to resize.',
   lost: 'Tracking lost. Move the phone slowly until the model comes back.',
@@ -83,12 +85,17 @@ function fitVideo(width, height, videoWidth, videoHeight) {
 export function setupAR() {
   const button = $('bAR'), overlay = $('arlive'), msg = $('armsg'), close = $('arclose'), again = $('aragain'), host = $('arstage');
   let epoch = 0, canvas, stream, scene, camera, root, XR8, handleResize, handleKey;
-  let placed = false, ready = false, videoSize = null, engineSize = null, stab, readiness;
+  let startedAt = 0, placed = false, ready = false, videoSize = null, engineSize = null, stab, readiness;
   let yaw = 0, scale = 1, gesture = null;
   const pointers = new Map();
 
   const say = key => { if (msg.dataset.key !== key) { msg.dataset.key = key; msg.textContent = MSG[key]; } };
-  const status = () => !placed ? (ready ? 'place' : 'moving') : (ready ? 'placed' : 'lost');
+  const status = () => {
+    if (placed) return ready ? 'placed' : 'lost';
+    if (ready) return 'place';
+    if (performance.now() - startedAt > 12000) return 'light';
+    return stab?.translationObserved ? 'steady' : 'moving';
+  };
 
   function stop() {
     epoch++;
@@ -249,7 +256,7 @@ export function setupAR() {
             // The engine derives its scale from the starting camera height; zero would stop motion tracking.
             camera.position.set(0, 1.6, 0); camera.quaternion.identity(); camera.updateMatrixWorld(true);
             XR8.XrController.updateCameraProjectionMatrix({origin: camera.position.clone(), facing: camera.quaternion.clone()});
-            bindGestures(); say('moving');
+            startedAt = performance.now(); bindGestures(); say('moving');
           },
           onUpdate: ({processCpuResult}) => {
             if (token !== epoch || !root) return;

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ford Mansion Parlor in AR</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#131516);--ink:light-dark(#1b1d1f,#e9e7e1);--mute:light-dark(#5d6266,#a3a8ab)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,serif;display:flex;flex-direction:column;min-height:100dvh}
+header,footer{padding:12px 16px}
+h1{font-size:24px;margin:0}
+p{margin:6px 0 0;max-width:65ch}
+a{color:inherit}
+model-viewer{flex:1;width:100%;min-height:55vh;--poster-color:transparent}
+.ar-button{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);min-height:48px;padding:10px 22px;font:inherit;border:1px solid var(--ink);background:var(--bg);color:var(--ink);white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:0;list-style:none}
+.key i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;border:1px solid var(--ink)}
+.small{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>The parlor in your room</h1>
+<p class="small">Col. Jacob Ford Jr. House (1774), Morristown, NJ. Built from HABS NJ-32. <a href="./">Back to the evidence record</a></p>
+</header>
+<model-viewer id="mv" src="ford-parlor-ar.glb"
+  alt="The parlor with each part colored by how certain it is"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
+  camera-controls camera-orbit="25deg 50deg auto" tone-mapping="neutral" touch-action="pan-y">
+  <button slot="ar-button" class="ar-button">View in your room</button>
+</model-viewer>
+<footer>
+<ul class="key">
+<li><i style="background:#204e5c"></i>Written on the drawings</li>
+<li><i style="background:#d68c26"></i>Scaled from the drawings</li>
+</ul>
+<p>The room opens at full size, 19'-6" x 18'-4". Pinch to make it smaller. The ceiling, whose height is assumed, is left off.</p>
+<p class="small" id="noar" hidden>AR is not available in this browser. Open this page on an iPhone, iPad or an Android phone that supports ARCore.</p>
+</footer>
+<script type="module">
+const mv = document.getElementById('mv');
+await customElements.whenDefined('model-viewer');
+const check = () => { document.getElementById('noar').hidden = mv.canActivateAR; };
+if (mv.loaded) check(); else mv.addEventListener('load', () => setTimeout(check, 300));
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+{
+ "title": "Ford Mansion parlor",
+ "survey": "HABS NJ-32",
+ "room_m": [
+  5.9436,
+  3.11785,
+  5.588
+ ],
+ "elements": [
+  {
+   "id": "floor",
+   "label": "Room size",
+   "evidence": "documented",
+   "value": "19'-6\" x 18'-4\" (interior)",
+   "sheet": 5,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
+   "note": "Written on the first floor plan."
+  },
+  {
+   "id": "ceiling",
+   "label": "Ceiling height",
+   "evidence": "assumed",
+   "value": "10'-2 3/4\"",
+   "sheet": 14,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=15",
+   "note": "Written on sheet 14 (sections near the front entrance) and sheet 9 (dining room), but not for the parlor. Using it here is an assumption. The plan also shows two later 7\" x 8\" ceiling beams, which are not modeled."
+  },
+  {
+   "id": "wall_south",
+   "label": "South wall and windows 153, 154",
+   "evidence": "documented",
+   "value": "Window centers 7'-7 1/2\" and 17'-2\" from the outside corner",
+   "sheet": 5,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
+   "note": "Positions and wall thickness (6\") are written on the plan."
+  },
+  {
+   "id": "wall_west",
+   "label": "West wall and window 155",
+   "evidence": "documented",
+   "value": "Window center 5'-1 1/2\" from the south outside face",
+   "sheet": 5,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
+   "note": "Written on the plan."
+  },
+  {
+   "id": "windows",
+   "label": "Window openings",
+   "evidence": "documented",
+   "value": "153: 3'-0 1/2\" x 5'-6 3/8\"; 154 and 155: 3'-1\" x 5'-6 5/8\"; stool 2'-6 1/2\" above the floor",
+   "sheet": 23,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=24",
+   "note": "Sizes from the window schedule on sheet 23, stool heights from sheet 22. Sheet 14 notes that the front sash is not original (probably 12 over 12 lights). Sash is not modeled."
+  },
+  {
+   "id": "wall_east",
+   "label": "Door 102 to the hall",
+   "evidence": "documented",
+   "value": "Door 2'-10 1/2\" x 6'-4\"; center 8'-3 3/4\" from the south wall",
+   "sheet": 5,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
+   "note": "Size is written on sheet 5 and in the door schedule on sheet 24. The position is written on the hall side of the same wall on sheet 5."
+  },
+  {
+   "id": "wall_north",
+   "label": "North wall (to the office)",
+   "evidence": "documented",
+   "value": "Partition 5 1/2\" west of the chimney breast, 4\" east of it",
+   "sheet": 5,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
+   "note": "Both thicknesses are written on the plan."
+  },
+  {
+   "id": "fireplace",
+   "label": "Fireplace and chimney breast",
+   "evidence": "documented",
+   "value": "Breast 6'-10\" wide, 1'-10\" deep, center 9'-9\" from the west wall; opening 4'-3 1/2\" x 3'-1 1/2\"; firebox 1'-5\" deep, 2'-8 1/2\" wide at the back",
+   "sheet": 7,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
+   "note": "Written on sheet 7 (the opening width is the sum of three written plan pieces); center written on sheet 5."
+  },
+  {
+   "id": "hearth",
+   "label": "Hearth",
+   "evidence": "scaled",
+   "value": "about 5'-1 1/2\" wide x 1'-10\" deep",
+   "sheet": 5,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
+   "note": "The cement hearth is drawn on the plan without dimensions. Measured off the scan, about 1\" either way."
+  },
+  {
+   "id": "mantel",
+   "label": "Mantel shelf",
+   "evidence": "documented",
+   "value": "Top 4'-11 3/4\" above the floor; molding 6\" high, 6'-10\" wide, projecting 7 3/8\"",
+   "sheet": 7,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
+   "note": "All four are written on sheet 7. The molding profile is shown as a plain block."
+  },
+  {
+   "id": "cornice",
+   "label": "Wood cornice",
+   "evidence": "scaled",
+   "value": "about 5 3/4\" high, projecting about 6 1/2\"",
+   "sheet": 7,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
+   "note": "Measured off the full-size room cornice profile on sheet 7. Shown as a plain block."
+  },
+  {
+   "id": "chairrail",
+   "label": "Chair rail height",
+   "evidence": "documented",
+   "value": "Top 2'-6 1/4\" above the floor; rail 3 3/8\" high",
+   "sheet": 7,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
+   "note": "Written on sheet 7 as 6\" + 1'-8 7/8\" + 3 3/8\". The projection (about 1 5/8\") is measured off the full-size profile. Only the south and west runs are shown."
+  }
+ ]
+}

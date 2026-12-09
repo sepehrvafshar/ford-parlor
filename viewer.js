@@ -7,6 +7,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+import {loadDrawings,addDrawings,labelPoint,labelText,cardHTML} from './drawings.js';
 
 const $=id=>document.getElementById(id);
 const {state,byId,select,clear}=window.parlor;
@@ -143,6 +144,7 @@ const paint=()=>{
   symbols.material.color.copy(css.ink);overhead.material.color.copy(css.mute);marks.material.color.copy(css.sel);
   measureMat.color.copy(css.sel);
   for(const s of Object.values(sheets))s.mesh?.material.color.copy(css.sel);
+  for(const o of drawn)o.material.uniforms.uInk.value.copy(css.ink);
   buildSelection();buildCaps();draw();
 };
 
@@ -351,12 +353,12 @@ tag('plan',[HX-0.3,LOW,DOOR.z+0.25],'102','num');
 const sheets={
   plan:{n:5,by:'W. A. McSweeney',url:byId.floor.sheet_url,file:'sheet5-plan.png',note:'I lined it up on the inside corners of the room and stretched the scan separately each way to fit, so it cannot check the room size.',
     place:()=>{const px=2*HX/978,pz=2*HZ/912,x0=-HX+(2760-2820)*px,x1=-HX+(3860-2820)*px,z0=-HZ+(2950-3017)*pz,z1=-HZ+(3990-3017)*pz;
-      const g=new THREE.PlaneGeometry(x1-x0,z1-z0);g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,LOW+0.01,(z0+z1)/2);return g}},
-  north:{n:7,by:'H. W. Vreeland',url:byId.mantel.sheet_url,file:'sheet7-elevation.png',note:'I lined it up on the chimney breast and the floor line. It draws profiles and carving that my model leaves out.',
-    place:()=>{const m=IN/25.04,x0=(3300-4947)*m,x1=(6600-4947)*m,y1=(5343-3650)*m,y0=(5343-5365)*m;
-      const g=new THREE.PlaneGeometry(x1-x0,y1-y0);g.translate((x0+x1)/2,(y0+y1)/2,-HZ+BR_D+0.2);return g}}
+      const g=new THREE.PlaneGeometry(x1-x0,z1-z0);g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,LOW+0.01,(z0+z1)/2);return g}}
 };
-let sheetOn=false,sheetAlpha=1;
+let sheetOn=store.get('ford-drawings')!=='off',sheetAlpha=1;
+/* HABS drawings projected onto the walls (drawings.js); one switch with the plan overlay */
+let drawn=[],drawLabels=[];
+const hidesDims=()=>sheetOn&&(mode==='plan'||mode==='north');
 const showSheets=()=>{
   const s=sheets[mode];
   if(sheetOn&&s&&!s.mesh){
@@ -365,6 +367,7 @@ const showSheets=()=>{
     s.mesh.renderOrder=6;scene.add(s.mesh);
   }
   for(const[k,x]of Object.entries(sheets))if(x.mesh){x.mesh.visible=sheetOn&&mode===k;x.mesh.material.opacity=sheetAlpha}
+  for(const o of drawn)o.visible=sheetOn;
   draw();
 };
 
@@ -462,9 +465,8 @@ const hintText=()=>{
 const syncTools=()=>{
   for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===mode);
   press('bSection',panel.section);press('bMeasure',panel.measure);press('bDims',dimsOn);press('bColor',colored);press('bPersp',perspective);
-  press('bSheet',sheetOn&&!!sheets[mode]);
-  $('bSheet').disabled=!sheets[mode];
-  $('bSheet').title=sheets[mode]?'Lay the HABS drawing over the model':'The overlay works on the plan and the north wall';
+  press('bSheet',sheetOn);
+  $('bSheet').title='Show the HABS drawings on the walls and over the plan';
   $('bSection').disabled=$('bMeasure').disabled=mode==='inside';
   $('bPersp').disabled=!turns();$('bCeil').disabled=!turns();
   for(const id of['bLeft','bRight'])$(id).hidden=!(turns()||mode==='inside');
@@ -487,7 +489,6 @@ const setView=(name,ms=700,keep=false)=>{
   cut.at={...ELEV_AT};cut.on=!!VIEWS[name].cut;if(cut.on)cut.axis=VIEWS[name].cut;
   panel.section=false;
   if(name==='inside'&&panel.measure){panel.measure=false;clearMeasures()}
-  if(!sheets[name])sheetOn=false;
   setControls();applyCut();showSheets();syncTools();options();
   symbols.visible=overhead.visible=name==='plan';
   if(name==='inside'){tween=null;applyInside()}
@@ -672,7 +673,7 @@ const act={
     if(panel.measure){measure.first=null;measure.last='';if(state.sel)clear(false);options()}else clearMeasures();
     syncTools();
   },
-  sheet(){if(!sheets[mode])return;sheetOn=!sheetOn;showSheets();syncTools();options()},
+  sheet(){sheetOn=!sheetOn;store.set('ford-drawings',sheetOn?'on':'off');showSheets();syncTools();options()},
   dims(){dimsOn=!dimsOn;syncTools();draw()},
   persp(){if(!turns())return;perspective=!perspective;syncTools();titles();frame(read().dir,700)},
   color(){colored=!colored;store.set('ford-color',colored?'on':'off');syncTools();paint()},
@@ -748,7 +749,8 @@ canvas.addEventListener('pointerup',ev=>{
   if(panel.measure){key={x,y};showCross(x,y);place(x,y,ev.shiftKey);return}
   const hit=cast(x,y);
   if(mode==='inside'&&hit&&(hit.object.userData.id==='floor'||hit.object.userData.id==='hearth')){walk(hit.point);return}
-  if(hit)select(hit.object.userData.id,canvas);else clear(false);
+  if(hit){const id=hit.object.userData.id;if(card.id===id&&state.sel===id){clear(false);return}select(id,canvas);openCard(id,hit.point)}
+  else clear(false);
 });
 canvas.addEventListener('pointercancel',()=>{down=null});
 canvas.addEventListener('pointermove',ev=>{
@@ -815,7 +817,7 @@ const compose=()=>{
     g.restore();
   };
   const present=new Set(meshes.filter(m=>shown(m.userData.id)).map(m=>byId[m.userData.id].evidence));
-  if(dimsOn&&!(sheetOn&&sheets[mode]))for(const d of dims)if(d.views.includes(mode)&&(!state.sel||d.part===state.sel))
+  if(dimsOn&&!hidesDims())for(const d of dims)if(d.views.includes(mode)&&(!state.sel||d.part===state.sel))
     figure(d.a,d.b,d.text+(d.l==='inferred'?' (inferred)':''),d.l==='documented'?ink:css.hex(SHORT[d.l]),d.l==='scaled'?[4,8]:d.l==='inferred'?[18,10]:null);
   for(const m of measure.list)if(m.mode===mode)figure(m.a,m.b,m.text+' (measured on the model)',css.hex('sel'),null);
   for(const t of tags)if(t.views.includes(mode)){const p=project(t.p);g.font=`${t.cls==='room'?700:600} ${t.cls==='room'?54:32}px ${SANS}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=t.cls==='near'?mute:ink;g.fillText(t.text,p.x,p.y);
@@ -830,8 +832,8 @@ const compose=()=>{
   text('Morristown, New Jersey · from HABS NJ-32, measured January 1935',x0+36,top+112,30,mute,400,c2-x0-70);
   text($('vname').textContent,x0+36,top+178,42,ink,600,c2-x0-70);
   text('Research model by Sepehr Vaez Afshar. Not a survey drawing; readings not independently checked.',x0+36,top+238,28,mute,400,c2-x0-70);
-  const s=sheetOn&&sheets[mode];
-  text(s?`Red: HABS NJ-32, sheet ${s.n} of 26, ${s.by}, del., 1935. Library of Congress.`:`asrecorded.sepafshar.com · saved ${today}`,x0+36,top+284,28,s?css.hex('sel'):mute,400,c2-x0-70);
+  const s=sheetOn&&sheets[mode],onWall=sheetOn&&mode==='north';
+  text(s?`Red: HABS NJ-32, sheet ${s.n} of 26, ${s.by}, del., 1935. Library of Congress.`:onWall?'On the wall: HABS NJ-32, sheet 7 of 26, Henry W. Vreeland, del., 1935. Library of Congress.':`asrecorded.sepafshar.com · saved ${today}`,x0+36,top+284,28,s?css.hex('sel'):mute,400,c2-x0-70);
   if(sc){
     text(`Scale ${sc.text} on a 17 x 11 in sheet`,c2+36,top+60,34,ink,600,c3-c2-60);
     const unit=units==='m'?1:FT,n=units==='m'?1:4,px=n*unit*c.zoom,x=c2+36,y=top+96;
@@ -936,6 +938,14 @@ new GLTFLoader().parse(bytes.buffer,'',gltf=>{
     meshes.push(o);
   }});
   scene.add(gltf.scene);readColors();buildOutlines();writeDims();$('load').hidden=true;
+  loadDrawings().then(layers=>{
+    drawn=addDrawings(gltf.scene,layers,{toModel:m=>m.matrixWorld.clone(),clipFor:m=>m.material.clippingPlanes,ink:'#'+css.ink.getHexString()});
+    for(const L of layers){
+      const el=document.createElement('span');el.className='dwg-tag';el.textContent=labelText(L);el.hidden=true;labels.appendChild(el);
+      drawLabels.push({el,p:labelPoint(L),n:V3(...L.normal),side:L.id==='s7'?'north':L.id==='s8'?'east':L.id==='s1'?'south':'west'});
+    }
+    showSheets();
+  }).catch(e=>console.warn('drawings',e));
   setControls();syncTools();titles();frame(AXON,0);stepWalls(true);paint();
   window.fordLoader.finish();
   window.fordLoader.closed.then(()=>{
@@ -1000,7 +1010,7 @@ const tick=now=>{
   for(const o of outlines){o.visible=shown(o.userData.id)&&!(o.userData.id==='ceiling'&&mode!=='inside'&&state.sel!=='ceiling'&&!state.ceil);o.scale.y=grow}
   for(const c of capGroup.children)c.visible=shown(c.userData.id)&&!growing;
   selGroup.visible=!growing;
-  const{w,h}=viewSize(),overlay=sheetOn&&!!sheets[mode];
+  const{w,h}=viewSize(),overlay=hidesDims();
   cam.updateMatrixWorld();
   for(const d of dims){
     const show=!growing&&dimsOn&&!overlay&&!(turns()&&cut.on)&&d.views.includes(mode)&&(!state.sel||d.part===state.sel);
@@ -1012,9 +1022,34 @@ const tick=now=>{
     const show=t.views.includes(mode)&&!growing&&!overlay;t.el.hidden=!show;
     if(show){const p=toScreen(t.p);t.el.style.transform=`translate(${p.x}px,${p.y}px) translate(-50%,-50%)`}
   }
+  const camDir=cam.getWorldDirection(V3());
+  for(const l of drawLabels){
+    const show=sheetOn&&!growing&&mode!=='plan'&&camDir.dot(l.n)<-0.25&&visibleAt(l.p,l.side);
+    l.el.hidden=!show;if(show){const p=toScreen(l.p);l.el.style.transform=`translate(${p.x}px,${p.y}px) translate(0,-100%)`}
+  }
+  placeCard();
   if(measure.first){const p=toScreen(measure.first.p);pin.hidden=false;pin.style.transform=`translate(${p.x}px,${p.y}px)`}else pin.hidden=true;
   renderer.render(scene,cam);
   readouts();
 };
 const loop=now=>{requestAnimationFrame(loop);tick(now)};
 requestAnimationFrame(loop);
+
+/* ---------- tap a part: the drawing crop its value came from, beside it ---------- */
+const card={el:document.createElement('div'),id:null,p:null};
+card.el.className='evcard glass';card.el.hidden=true;card.el.setAttribute('role','dialog');card.el.setAttribute('aria-label','Where this value comes from');
+view.appendChild(card.el);
+function openCard(id,point){
+  card.id=id;card.p=point.clone();
+  card.el.innerHTML=cardHTML(id);
+  card.el.querySelector('.evx').addEventListener('click',()=>clear(false));
+  card.el.hidden=false;card.w=0;draw();
+}
+function placeCard(){
+  if(card.id&&state.sel!==card.id){card.id=null;card.el.hidden=true}
+  if(!card.id)return;
+  const{w,h}=viewSize(),p=toScreen(card.p),cw=card.el.offsetWidth,ch=card.el.offsetHeight;
+  const right=p.x+18+cw<=w-8,x=right?p.x+18:Math.max(8,p.x-18-cw),y=Math.min(Math.max(8,p.y-ch/2),h-ch-8);
+  card.el.style.transform=`translate(${x}px,${y}px)`;
+  card.el.style.setProperty('--ax',`${p.x-x}px`);card.el.style.setProperty('--ay',`${p.y-y}px`);
+}

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createTrackingStability} from './ar-tracking.js';
+import {loadDrawings, addDrawings, labelPoint, labelText, partOf, cardHTML} from './drawings.js';
 
 const ENGINE = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js';
 const MODEL = 'ford-parlor-ar-table.glb';
@@ -59,6 +60,60 @@ function loadModel() {
   modelPromise ??= new GLTFLoader().loadAsync(MODEL).then(g => g.scene).catch(e => { modelPromise = null; throw e; });
   return modelPromise;
 }
+// The drawings are a layer on top; AR still starts if they fail to load.
+const loadLayers = () => loadDrawings().catch(e => { console.warn('drawings', e); return null; });
+
+/* The model as AR shows it: centered on its base, with the HABS drawings projected onto its faces.
+   Shared with the desktop check of the AR scene. */
+export function dressModel(asset, layers) {
+  const model = asset.clone(true);
+  model.updateMatrixWorld(true);
+  const toFull = new THREE.Matrix4().makeScale(FULL, FULL, FULL);
+  const drawn = layers ? addDrawings(model, layers, {toModel: m => toFull.clone().multiply(m.matrixWorld)}) : [];
+  const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3());
+  model.position.set(-c.x, -box.min.y, -c.z);   // base on the placement point, centered
+  const labels = (layers ?? []).map(L => ({L, p: labelPoint(L).divideScalar(FULL), n: new THREE.Vector3(...L.normal)}));
+  return {model, drawn, labels};
+}
+
+/* Labels for the drawings and the tap card, drawn over the AR picture. */
+export function createAROverlay(host, {onClose} = {}) {
+  const layer = document.createElement('div'); layer.className = 'arlabels'; host.append(layer);
+  const card = document.createElement('div'); card.className = 'evcard glass arcard-ev'; card.hidden = true;
+  card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Where this value comes from'); host.append(card);
+  let tags = [], open = null, on = true;
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), cam = new THREE.Vector3(), q = new THREE.Quaternion();
+  const toScreen = (p, camera, box) => { v.copy(p).project(camera); return {x: (v.x + 1) / 2 * box.width + box.left, y: (1 - v.y) / 2 * box.height + box.top, front: v.z < 1}; };
+  return {
+    set(labels) { layer.textContent = ''; tags = labels.map(l => { const el = document.createElement('span'); el.className = 'dwg-tag'; el.textContent = labelText(l.L); el.hidden = true; layer.append(el); return {...l, el}; }); },
+    show(x) { on = x; },
+    get openId() { return open?.id ?? null; },
+    open(id, local) {
+      card.innerHTML = cardHTML(id); open = {id, local: local.clone()};
+      card.querySelector('.evx').addEventListener('click', () => { this.close(); onClose?.(); });
+      card.hidden = false;
+    },
+    close() { open = null; card.hidden = true; },
+    update(model, camera, box, visible) {
+      camera.getWorldPosition(cam); model.getWorldQuaternion(q);
+      for (const t of tags) {
+        const w = model.localToWorld(v.copy(t.p)), s = toScreen(w, camera, box);
+        const facing = n.copy(t.n).applyQuaternion(q).dot(cam.clone().sub(model.localToWorld(t.p.clone()))) > 0;
+        const show = visible && on && s.front && facing;
+        t.el.hidden = !show; if (show) t.el.style.transform = `translate(${s.x}px,${s.y}px) translate(0,-100%)`;
+      }
+      if (!open) return;
+      if (!visible) { card.style.visibility = 'hidden'; return; }
+      card.style.visibility = '';
+      const s = toScreen(model.localToWorld(v.copy(open.local)), camera, box), cw = card.offsetWidth, ch = card.offsetHeight;
+      const W = innerWidth, H = innerHeight, right = s.x + 18 + cw <= W - 8;
+      const x = right ? s.x + 18 : Math.max(8, s.x - 18 - cw), y = Math.min(Math.max(8, s.y - ch / 2), H - ch - 8);
+      card.style.transform = `translate(${x}px,${y}px)`;
+      card.style.setProperty('--ax', `${s.x - x}px`); card.style.setProperty('--ay', `${s.y - y}px`);
+    },
+    remove() { layer.remove(); card.remove(); },
+  };
+}
 
 // Same startup gate as Skopiora: tracking must be NORMAL and steady for a moment before a tap places the model.
 function createReadiness({durationMs = 1200, minFrames = 12, maxGapMs = 250} = {}) {
@@ -85,10 +140,17 @@ function fitVideo(width, height, videoWidth, videoHeight) {
 }
 
 export function setupAR() {
-  const button = $('bAR'), overlay = $('arlive'), msg = $('armsg'), close = $('arclose'), again = $('aragain'), sizeBtn = $('arsize'), host = $('arstage');
+  const button = $('bAR'), overlay = $('arlive'), msg = $('armsg'), close = $('arclose'), again = $('aragain'), sizeBtn = $('arsize'), host = $('arstage'), dwgBtn = $('ardwg');
   let epoch = 0, canvas, stream, scene, camera, root, XR8, handleResize, handleKey;
   let startedAt = 0, full = false, tableState = null, placed = false, ready = false, videoSize = null, engineSize = null, stab, readiness;
-  let yaw = 0, scale = 1, gesture = null;
+  let yaw = 0, scale = 1, gesture = null, dressed = null, model = null, down = null;
+  let drawingsOn = true; try { drawingsOn = localStorage.getItem('ford-drawings') !== 'off'; } catch {}
+  const over = createAROverlay(overlay);
+  const syncDrawings = () => {
+    dwgBtn.setAttribute('aria-pressed', String(drawingsOn)); over.show(drawingsOn);
+    for (const o of dressed?.drawn ?? []) o.visible = drawingsOn;
+  };
+  dwgBtn.onclick = () => { drawingsOn = !drawingsOn; try { localStorage.setItem('ford-drawings', drawingsOn ? 'on' : 'off'); } catch {} syncDrawings(); };
   const pointers = new Map();
 
   const say = key => { if (msg.dataset.key !== key) { msg.dataset.key = key; msg.textContent = MSG[key]; } };
@@ -105,9 +167,9 @@ export function setupAR() {
     stream?.getTracks().forEach(t => t.stop()); stream = null;
     removeEventListener('resize', handleResize); removeEventListener('orientationchange', handleResize);
     document.removeEventListener('keydown', handleKey);
-    canvas?.remove(); canvas = scene = camera = root = null; host.removeAttribute('style');
-    placed = ready = false; videoSize = engineSize = null; gesture = null; pointers.clear();
-    again.hidden = sizeBtn.hidden = true; resetSize();
+    canvas?.remove(); canvas = scene = camera = root = model = dressed = null; host.removeAttribute('style');
+    placed = ready = false; videoSize = engineSize = null; gesture = null; down = null; pointers.clear();
+    again.hidden = sizeBtn.hidden = dwgBtn.hidden = true; resetSize(); over.close(); over.set([]);
   }
   function closeAR() {
     stop(); overlay.hidden = true; document.documentElement.classList.remove('ar-open');
@@ -116,7 +178,7 @@ export function setupAR() {
   function fail(key) { if (!overlay.hidden) { stop(); say(key); } }
   close.onclick = closeAR;
   function resetSize() { full = false; tableState = null; sizeBtn.textContent = 'Full size'; }
-  again.onclick = () => { placed = false; resetSize(); if (root) root.visible = false; again.hidden = sizeBtn.hidden = true; say(status()); };
+  again.onclick = () => { placed = false; resetSize(); over.close(); if (root) root.visible = false; again.hidden = sizeBtn.hidden = dwgBtn.hidden = true; say(status()); };
   // Full size: 20 x the table model, with its center under the phone and its floor at the height the engine
   // assumes for the floor (the starting camera height is 1.6 units). Both are estimates, not measurements.
   sizeBtn.onclick = () => {
@@ -156,7 +218,7 @@ export function setupAR() {
     const point = rayPoint(uv, cameraPlane(center));
     if (!point) return;
     root.position.copy(point); yaw = 0; scale = 1; pose();
-    placed = true; root.visible = true; again.hidden = sizeBtn.hidden = false; say(status());
+    placed = true; root.visible = true; again.hidden = sizeBtn.hidden = false; dwgBtn.hidden = !dressed?.drawn.length; say(status());
   }
   function bindGestures() {
     const el = canvas;
@@ -165,7 +227,7 @@ export function setupAR() {
       if (!root) return;
       if (!placed) { if (ready) { const uv = uvAt(e.clientX, e.clientY); if (uv) place(uv); } return; }
       pointers.set(e.pointerId, {x: e.clientX, y: e.clientY}); el.setPointerCapture(e.pointerId);
-      gesture = null;
+      gesture = null; down = pointers.size === 1 ? {x: e.clientX, y: e.clientY, t: performance.now(), yaw} : null;
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
@@ -191,8 +253,20 @@ export function setupAR() {
         pose();
       }
     });
+    // A short tap without a drag shows where the tapped part's value comes from. Tap it again, or anywhere else, to close.
     const release = e => {
+      const tap = e.type === 'pointerup' && down && pointers.size === 1 && pointers.has(e.pointerId)
+        && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && performance.now() - down.t < 350;
       pointers.delete(e.pointerId); gesture = null;
+      if (!tap) { down = null; return; }
+      yaw = down.yaw; pose(); down = null;
+      const uv = uvAt(e.clientX, e.clientY); if (!uv || !model) return;
+      camera.updateMatrixWorld(true); root.updateMatrixWorld(true);
+      const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(uv.x * 2 - 1, 1 - uv.y * 2), camera);
+      const hit = ray.intersectObject(model, true).find(h => h.object.isMesh && !h.object.userData.drawing);
+      const id = hit && partOf(hit.object.name.replace(/^cap_/, ''));
+      if (!id || !window.META?.elements.some(x => x.id === id) || over.openId === id) { over.close(); return; }
+      over.open(id, model.worldToLocal(hit.point.clone()));
     };
     el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
   }
@@ -217,7 +291,7 @@ export function setupAR() {
       if (token !== epoch) return;
       if (granted.some(r => r !== 'granted')) { say('motion'); return; }
       window.THREE = THREE;
-      const [xr, asset] = await Promise.all([loadEngine(), loadModel()]);
+      const [xr, asset, layers] = await Promise.all([loadEngine(), loadModel(), loadLayers()]);
       if (token !== epoch) return;
       XR8 = xr;
       canvas = document.createElement('canvas');
@@ -265,8 +339,7 @@ export function setupAR() {
             const renderer = XR8.Threejs.xrScene().renderer;
             renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
             root = new THREE.Group();
-            const model = asset.clone(true), box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3());
-            model.position.set(-c.x, -box.min.y, -c.z);   // base on the placement point, centered
+            dressed = dressModel(asset, layers); model = dressed.model; over.set(dressed.labels); syncDrawings();
             root.add(model); root.visible = false; scene.add(root);
             const sun = new THREE.DirectionalLight(0xffffff, 2.3); sun.position.set(1, 3, 2);
             scene.add(new THREE.HemisphereLight(0xfff2db, 0x53626a, 2), sun);
@@ -287,6 +360,7 @@ export function setupAR() {
             // Draw with the smoothed camera pose. The engine keeps its own pose for tracking.
             if (q.valid) stab.apply(camera);
             root.visible = placed && ready;
+            if (model) { root.updateMatrixWorld(true); camera.updateMatrixWorld(true); over.update(model, camera, host.getBoundingClientRect(), root.visible); }
             say(status());
           },
           onException: () => fail('failed'),

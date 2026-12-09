@@ -120,6 +120,14 @@ dialog.zoomed p{margin:.7rem 0 0;font-size:.9rem}
 .cross.edge::before{left:-5px;top:-5px;width:7px;height:7px;border:2px solid var(--sel);background:transparent;transform:rotate(45deg)}
 .cross.edge::after{display:none}
 .pin::before{content:'';position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--sel);box-shadow:0 0 0 3px var(--paper)}
+.dwg-tag{position:absolute;left:0;top:0;padding:.12rem .45rem;border-left:2px solid var(--ink);background:color-mix(in srgb,var(--paper) 82%,transparent);color:var(--ink);font:600 .7rem/1.2 var(--sans);white-space:nowrap;pointer-events:none}
+.evcard{position:absolute;left:0;top:0;z-index:5;width:min(16rem,calc(100% - 16px));padding:.7rem .8rem .8rem;border-radius:.7rem;font-size:.84rem;line-height:1.35}
+.evcard::before{content:"";position:absolute;left:var(--ax,0);top:var(--ay,0);width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--sel);box-shadow:0 0 0 2px var(--paper);pointer-events:none}
+.evcard p{margin:0}.evcard .evh{margin-right:1.8rem;font:600 1rem/1.25 var(--serif)}
+.evcard .evl{display:flex;align-items:center;gap:.4rem;margin-top:.2rem;color:var(--mute);font-size:.78rem}
+.evcard img{display:block;width:100%;height:auto;max-height:9rem;margin:.5rem 0;object-fit:contain;border:1px solid var(--line2);background:#fff}
+.evcard .evv{font-weight:600}.evcard .evs{margin-top:.25rem;color:var(--mute);font-size:.76rem}
+.evx{position:absolute;right:.25rem;top:.25rem;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:1.4rem;line-height:1}
 .tip{position:absolute;left:0;top:0;z-index:4;max-width:17rem;padding:.4rem .7rem;border-radius:.6rem;font-size:.85rem;line-height:1.35;pointer-events:none}
 .tip b{display:block}
 .vtitle{position:absolute;z-index:2;left:1rem;bottom:.8rem;display:flex;align-items:center;gap:.7rem;max-width:calc(100% - 15rem);pointer-events:none}
@@ -193,6 +201,9 @@ body.ready .tools,body.ready .cue{animation:rise .5s .1s var(--ease) backwards}
 .armsg{position:absolute;z-index:2;left:.6rem;right:.6rem;bottom:calc(5.2rem + env(safe-area-inset-bottom));max-width:26rem;margin:0 auto;padding:.7rem 1rem;border-radius:.8rem;text-align:center}
 .arcredit{position:absolute;z-index:2;left:.6rem;right:.6rem;bottom:max(.6rem,env(safe-area-inset-bottom));max-width:34rem;margin:0 auto;padding:.4rem .7rem;border-radius:.6rem;font-size:.72rem;line-height:1.35;text-align:center;color:var(--mute)}
 html.ar-open{overflow:hidden}
+.arlabels{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.arlive .evcard{position:fixed;z-index:3}
+.ardwg[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
 
 /* ---------- page guide ---------- */
 dialog.guide{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--ink);overflow:hidden}
@@ -401,6 +412,7 @@ body.home .actions{margin-left:auto}
 <div class="artop">
 <button type="button" class="arbtn aragain" id="aragain" hidden>Place again</button>
 <button type="button" class="arbtn arsize" id="arsize" hidden>Full size</button>
+<button type="button" class="arbtn ardwg" id="ardwg" aria-pressed="true" hidden>Drawings</button>
 <button type="button" class="arbtn arclose" id="arclose">Close AR</button>
 </div>
 <p class="armsg glass" id="armsg" role="status" aria-live="polite"></p>

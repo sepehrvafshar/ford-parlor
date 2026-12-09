@@ -1,0 +1,240 @@
+[
+ {
+  "id": "s7",
+  "sheet": 7,
+  "by": "Henry W. Vreeland",
+  "title": "Elevation of the fireplace wall",
+  "where": "on the fireplace wall, inside the room",
+  "normal": [
+   0,
+   0,
+   1
+  ],
+  "depth": [
+   -2.804,
+   -2.032
+  ],
+  "u": [
+   1,
+   0,
+   0
+  ],
+  "anchored": "floor line and the center of the chimney breast",
+  "scaled": "by its own written dimensions (breast, opening, mantel, rail and base), which fit one scale both ways: 25.07 px per inch, 1% larger than its printed scale bar",
+  "fit": [
+   [
+    "Breast width",
+    "6'-10\"",
+    "6'-9.9\""
+   ],
+   [
+    "Opening width",
+    "4'-3 1/2\"",
+    "4'-3.6\""
+   ],
+   [
+    "Opening height",
+    "3'-1 1/2\"",
+    "3'-1.4\""
+   ],
+   [
+    "Mantel top",
+    "4'-11 3/4\"",
+    "4'-11.7\""
+   ],
+   [
+    "Chair rail top",
+    "2'-6 1/4\"",
+    "2'-6.4\""
+   ],
+   [
+    "Base",
+    "6\"",
+    "6.2\""
+   ],
+   [
+    "Opening center",
+    "on the breast center",
+    "0.3\" west of it"
+   ]
+  ],
+  "file": "drawings/s7.png",
+  "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
+  "uv": [
+   -1.83686,
+   1.72542,
+   -0.00608,
+   1.57648
+  ],
+  "px": [
+   1758,
+   781
+  ]
+ },
+ {
+  "id": "s8",
+  "sheet": 8,
+  "by": "Henry W. Vreeland",
+  "title": "Hall side of door 102",
+  "where": "on the hall face of the east wall, outside the room",
+  "normal": [
+   1,
+   0,
+   0
+  ],
+  "depth": [
+   3.0634,
+   3.0833999999999997
+  ],
+  "u": [
+   0,
+   0,
+   -1
+  ],
+  "anchored": "floor line and the center of the door",
+  "scaled": "by its written door width and height: 25.0 px per inch",
+  "fit": [
+   [
+    "Door width",
+    "2'-10 1/2\"",
+    "2'-10.5\""
+   ],
+   [
+    "Door height",
+    "6'-4\"",
+    "6'-4.0\""
+   ],
+   [
+    "Casing",
+    "6 3/4\"",
+    "6.9\""
+   ],
+   [
+    "Top of the cabinet head",
+    "7'-8 5/8\"",
+    "7'-8.9\""
+   ]
+  ],
+  "file": "drawings/s8.png",
+  "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=9",
+  "uv": [
+   -0.89535,
+   0.37465,
+   -0.00711,
+   2.38049
+  ],
+  "px": [
+   625,
+   1175
+  ]
+ },
+ {
+  "id": "s1",
+  "sheet": 1,
+  "by": "Arnold Voorhees Cook",
+  "title": "South elevation, parlor part",
+  "where": "on the outside of the south wall",
+  "normal": [
+   0,
+   0,
+   1
+  ],
+  "depth": [
+   2.9364000000000003,
+   2.9564
+  ],
+  "u": [
+   1,
+   0,
+   0
+  ],
+  "anchored": "first floor line and the southwest corner",
+  "scaled": "by its printed scale bar, 1/8\" = 1'-0\": 4.181 px per inch",
+  "fit": [
+   [
+    "Window 154 center from the corner",
+    "7'-7 1/2\"",
+    "7'-5.7\""
+   ],
+   [
+    "Window 153 center from the corner",
+    "17'-2\"",
+    "16'-9.7\""
+   ],
+   [
+    "Window head above the floor",
+    "8'-1 1/8\"",
+    "7'-9.3\""
+   ],
+   [
+    "Window sill above the floor",
+    "2'-6 1/2\"",
+    "2'-2.1\""
+   ]
+  ],
+  "file": "drawings/s1.png",
+  "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=2",
+  "uv": [
+   -3.1728,
+   3.08455,
+   -0.03645,
+   3.15905
+  ],
+  "px": [
+   2060,
+   1052
+  ]
+ },
+ {
+  "id": "s2",
+  "sheet": 2,
+  "by": "Allen T. Speer",
+  "title": "West elevation, parlor part",
+  "where": "on the outside of the west wall",
+  "normal": [
+   -1,
+   0,
+   0
+  ],
+  "depth": [
+   -3.1342,
+   -3.1142000000000003
+  ],
+  "u": [
+   0,
+   0,
+   1
+  ],
+  "anchored": "first floor line and the southwest corner",
+  "scaled": "by its printed scale bar, 1/8\" = 1'-0\": 4.167 px per inch",
+  "fit": [
+   [
+    "Window 155 center from the south face",
+    "5'-1 1/2\"",
+    "5'-2.3\""
+   ],
+   [
+    "Window head above the floor",
+    "8'-1 1/8\"",
+    "7'-2.4\""
+   ],
+   [
+    "Window sill above the floor",
+    "2'-6 1/2\"",
+    "1'-10.8\""
+   ]
+  ],
+  "file": "drawings/s2.png",
+  "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=3",
+  "uv": [
+   -2.95406,
+   2.97078,
+   -0.03657,
+   2.96242
+  ],
+  "px": [
+   1944,
+   984
+  ]
+ }
+]

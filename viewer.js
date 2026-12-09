@@ -938,11 +938,14 @@ new GLTFLoader().parse(bytes.buffer,'',gltf=>{
     meshes.push(o);
   }});
   scene.add(gltf.scene);readColors();buildOutlines();writeDims();$('load').hidden=true;
-  loadDrawings().then(layers=>{
+  /* Only drawings that face into the room. The viewer cuts the near walls down and shows the far walls from inside,
+     so an outside face (sheets 1, 2 and the hall side of sheet 8) would only ever show as a strip. AR shows those whole. */
+  loadDrawings().then(all=>{
+    const layers=all.filter(L=>Math.sign(L.normal.reduce((a,b)=>a+b))*(L.depth[0]+L.depth[1])<0);
     drawn=addDrawings(gltf.scene,layers,{toModel:m=>m.matrixWorld.clone(),clipFor:m=>m.material.clippingPlanes,ink:'#'+css.ink.getHexString()});
     for(const L of layers){
       const el=document.createElement('span');el.className='dwg-tag';el.textContent=labelText(L);el.hidden=true;labels.appendChild(el);
-      drawLabels.push({el,p:labelPoint(L),n:V3(...L.normal),side:L.id==='s7'?'north':L.id==='s8'?'east':L.id==='s1'?'south':'west'});
+      drawLabels.push({el,p:labelPoint(L),n:V3(...L.normal),side:'north'});
     }
     showSheets();
   }).catch(e=>console.warn('drawings',e));

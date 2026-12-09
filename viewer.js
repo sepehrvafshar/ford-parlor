@@ -942,7 +942,9 @@ new GLTFLoader().parse(bytes.buffer,'',gltf=>{
      so an outside face (sheets 1, 2 and the hall side of sheet 8) would only ever show as a strip. AR shows those whole. */
   loadDrawings().then(all=>{
     const layers=all.filter(L=>Math.sign(L.normal.reduce((a,b)=>a+b))*(L.depth[0]+L.depth[1])<0);
-    drawn=addDrawings(gltf.scene,layers,{toModel:m=>m.matrixWorld.clone(),clipFor:m=>m.material.clippingPlanes,ink:'#'+css.ink.getHexString()});
+    // the model may still be growing (scale.y below 1); the drawings are placed for its final size
+    const fullSize=m=>{const s=m.scale.y;m.scale.y=1;m.updateMatrixWorld(true);const M=m.matrixWorld.clone();m.scale.y=s;m.updateMatrixWorld(true);return M};
+    drawn=addDrawings(gltf.scene,layers,{toModel:fullSize,clipFor:m=>m.material.clippingPlanes,ink:'#'+css.ink.getHexString()});
     for(const L of layers){
       const el=document.createElement('span');el.className='dwg-tag';el.textContent=labelText(L);el.hidden=true;labels.appendChild(el);
       drawLabels.push({el,p:labelPoint(L),n:V3(...L.normal),side:'north'});

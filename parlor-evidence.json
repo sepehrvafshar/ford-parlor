@@ -1,6 +1,40 @@
 {
  "title": "Ford Mansion parlor",
  "survey": "HABS NJ-32",
+ "measured": "1935",
+ "source": "Historic American Buildings Survey NJ-32, Washington's Headquarters (Ford Mansion), Morristown, New Jersey. Measured January 1935, drawn January to February 1935. Library of Congress, Prints and Photographs Division.",
+ "not_modeled": [
+  {
+   "what": "The two later 7\" x 8\" ceiling beams",
+   "sheet": 5,
+   "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6"
+  },
+  {
+   "what": "The six-panel door leaf (its swing shows in plan)",
+   "sheet": 24,
+   "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=25"
+  },
+  {
+   "what": "Window sash and casings",
+   "sheet": 22,
+   "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=23"
+  },
+  {
+   "what": "Molding profiles on the cornice, mantel, rail and base",
+   "sheet": 7,
+   "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8"
+  },
+  {
+   "what": "The wood tablet over the fireplace and the keystone",
+   "sheet": 7,
+   "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8"
+  },
+  {
+   "what": "A small solid block drawn at the southeast corner",
+   "sheet": 5,
+   "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6"
+  }
+ ],
  "room_m": [
   5.9436,
   3.11785,
@@ -35,10 +69,10 @@
    "id": "wall_south",
    "label": "South wall and windows 153, 154",
    "evidence": "documented",
-   "value": "Window centers 7'-7 1/2\" and 17'-2\" from the outside corner",
+   "value": "Window centers 7'-7 1/2\" from the outside corner, then 9'-6 1/2\" on to the next; wall 6\"",
    "sheet": 5,
    "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
-   "note": "The plan gives both window centers and the 6\" wall thickness. I placed them from those figures."
+   "note": "The plan writes the two window centers as a chain, so the second sits 17'-2\" from the corner by my addition. It also gives the 6\" wall thickness."
   },
   {
    "id": "wall_west",
@@ -56,7 +90,13 @@
    "value": "153: 3'-0 1/2\" x 5'-6 3/8\"; 154 and 155: 3'-1\" x 5'-6 5/8\"; stool 2'-6 1/2\" above the floor",
    "sheet": 23,
    "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=24",
-   "note": "I took sizes from the window schedule on sheet 23 and stool heights from sheet 22. I left out the sash, which sheet 14 calls not original and probably 12 over 12 lights."
+   "note": "I took sizes from the window schedule on sheet 23 and stool heights from sheet 22. The schedule sizes are for the sash, and I used them for the hole in the wall, which isn't dimensioned. The stool's thickness is mine. I left out the sash, which sheet 14 calls not original and probably 12 over 12 lights.",
+   "more_sheets": [
+    {
+     "sheet": 22,
+     "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=23"
+    }
+   ]
   },
   {
    "id": "wall_east",
@@ -65,7 +105,13 @@
    "value": "Door 2'-10 1/2\" x 6'-4\"; center 8'-3 3/4\" from the south wall",
    "sheet": 5,
    "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
-   "note": "The door size is on sheet 5 and in the door schedule on sheet 24. I found its position dimensioned on the hall side of the same wall, also on sheet 5."
+   "note": "The door size is on sheet 5 and in the door schedule on sheet 24. I found its position dimensioned on the hall side of the same wall, also on sheet 5.",
+   "more_sheets": [
+    {
+     "sheet": 24,
+     "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=25"
+    }
+   ]
   },
   {
    "id": "wall_north",
@@ -83,7 +129,22 @@
    "value": "Breast 6'-10\" wide, 1'-10\" deep, center 9'-9\" from the west wall; opening 4'-3 1/2\" x 3'-1 1/2\"; firebox 1'-5\" deep, 2'-8 1/2\" wide at the back",
    "sheet": 7,
    "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
-   "note": "I took the breast and firebox from sheet 7 and the center line from sheet 5. I added up three written plan pieces to get the opening width."
+   "note": "I took the breast and firebox from sheet 7 and the center line from sheet 5. I added up three written plan pieces to get the opening width.",
+   "more_sheets": [
+    {
+     "sheet": 5,
+     "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6"
+    }
+   ]
+  },
+  {
+   "id": "chimneyback",
+   "label": "Chimney behind the wall",
+   "evidence": "scaled",
+   "value": "projects 1'-1 1/2\" into the office; about 5'-4 1/2\" wide",
+   "sheet": 5,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6",
+   "note": "The plan writes how far the chimney comes through into the office. I measured its width off the scan."
   },
   {
    "id": "hearth",
@@ -98,10 +159,19 @@
    "id": "mantel",
    "label": "Mantel shelf",
    "evidence": "documented",
-   "value": "Top 4'-11 3/4\" above the floor; molding 6\" high, 6'-10\" wide, projecting 7 3/8\"",
+   "value": "Top 4'-11 3/4\" above the floor; molding 6\" high, projecting 7 3/8\"",
    "sheet": 7,
    "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
-   "note": "Sheet 7 writes all four of these. I show the molding as a plain block and don't reproduce its profile."
+   "note": "Sheet 7 writes these three. It gives no width for the molding, and my plain block runs the full width of the breast, which is wider than the drawing shows. I don't reproduce its profile."
+  },
+  {
+   "id": "surround",
+   "label": "Fireplace surround",
+   "evidence": "documented",
+   "value": "From the opening out: stone 6 1/4\", molded band 2\", wood 7\"; wood frieze 8\" above the band",
+   "sheet": 7,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
+   "note": "Sheet 7 writes these widths and heights. I scaled how far the band stands out (about 1 3/8\") off section B-B. I leave out the keystone, the tablet and the molding profiles."
   },
   {
    "id": "cornice",
@@ -119,7 +189,31 @@
    "value": "Top 2'-6 1/4\" above the floor; rail 3 3/8\" high",
    "sheet": 7,
    "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
-   "note": "Sheet 7 writes the height as 6\" + 1'-8 7/8\" + 3 3/8\", but I measured the projection (about 1 5/8\") off the full-size profile. I only show the south and west runs."
+   "note": "Sheet 7 writes the height as 6\" + 1'-8 7/8\" + 3 3/8\" and draws the rail beside the chimney. The plan labels the whole room as having it, so I ran it round, stopping at openings. I measured the projection (about 1 5/8\") off the full-size profile.",
+   "more_sheets": [
+    {
+     "sheet": 5,
+     "url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=6"
+    }
+   ]
+  },
+  {
+   "id": "base",
+   "label": "Baseboard",
+   "evidence": "documented",
+   "value": "6\" high",
+   "sheet": 7,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=8",
+   "note": "Sheet 7 writes the height. I measured the projection (about 1 1/8\") off the full-size profile and ran it round the room."
+  },
+  {
+   "id": "doortrim",
+   "label": "Door casing and cabinet head",
+   "evidence": "inferred",
+   "value": "Casing 6 3/4\"; frieze 5 1/4\"; cap 4 5/8\"; top 7'-8 5/8\" above the floor",
+   "sheet": 8,
+   "sheet_url": "https://www.loc.gov/resource/hhh.nj0128.sheet/?sp=9",
+   "note": "Sheet 8 writes these on the hall side of the door and notes that the cabinet head appears on both sides, so I carried them over to this side. I scaled the depths off section C-C (casing about 1 3/4\", frieze 3/4\", cap 5 1/2\") and the cap's 5 1/2\" overhang off the elevation."
   }
  ]
 }

@@ -3,48 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ford Mansion Parlor in AR</title>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#131516);--ink:light-dark(#1b1d1f,#e9e7e1);--mute:light-dark(#5d6266,#a3a8ab)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,serif;display:flex;flex-direction:column;min-height:100dvh}
-header,footer{padding:12px 16px}
-h1{font-size:24px;margin:0}
-p{margin:6px 0 0;max-width:65ch}
-a{color:inherit}
-model-viewer{flex:1;width:100%;min-height:55vh;--poster-color:transparent}
-.ar-button{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);min-height:48px;padding:10px 22px;font:inherit;border:1px solid var(--ink);background:var(--bg);color:var(--ink);white-space:nowrap}
-.key{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:0;list-style:none}
-.key i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;border:1px solid var(--ink)}
-.small{color:var(--mute);font-size:14px}
-</style>
+<!-- The AR view is now part of the main page. This file keeps old links and QR codes working. -->
+<meta http-equiv="refresh" content="0; url=./">
+<title>Ford Mansion Parlor</title>
 </head>
 <body>
-<header>
-<h1>My parlor model, on your floor</h1>
-<p class="small">Col. Jacob Ford Jr. House (1774), Morristown, NJ. I built it from HABS NJ-32. <a href="./">Back to my record for each part</a></p>
-</header>
-<model-viewer id="mv" src="ford-parlor-ar.glb"
-  alt="My model of the parlor, with each part colored by how sure I am of it"
-  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
-  camera-controls camera-orbit="25deg 50deg auto" tone-mapping="neutral" touch-action="pan-y">
-  <button slot="ar-button" class="ar-button">View in your room</button>
-</model-viewer>
-<footer>
-<ul class="key">
-<li><i style="background:#204e5c"></i>Written on the drawings</li>
-<li><i style="background:#7b3fa0"></i>Inferred from an adjacent documented space</li>
-<li><i style="background:#d68c26"></i>Scaled from the drawings</li>
-<li><i style="background:#aaaaaa"></i>Assumed</li>
-</ul>
-<p>It opens at full size, 19'-6" x 18'-4". Pinch to shrink it if you're short on space. I left the ceiling off so you can look in.</p>
-<p class="small" id="noar" hidden>This browser can't run AR. Try an iPhone, an iPad, or an Android phone with ARCore.</p>
-</footer>
-<script type="module">
-const mv = document.getElementById('mv');
-await customElements.whenDefined('model-viewer');
-const check = () => { document.getElementById('noar').hidden = mv.canActivateAR; };
-if (mv.loaded) check(); else mv.addEventListener('load', () => setTimeout(check, 300));
-</script>
+<p><a href="./">Ford Mansion Parlor</a></p>
 </body>
 </html>

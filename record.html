@@ -29,7 +29,7 @@ tbody tr{animation:row .5s var(--ease) backwards;transition:background-color .2s
 tbody tr:hover{background:var(--hover)}
 tbody th img{display:block;width:100%;max-width:15rem;height:8rem;object-fit:contain;margin:.6rem 0 0;padding:.25rem;border:1px solid var(--line2);background:#fff}
 .provenance{max-width:70ch;color:var(--mute);font-size:.95rem}
-.plan h3{margin:1.4rem 0 .4rem;font-size:1.05rem}.plan ul{max-width:70ch}
+.planlist summary{display:inline-flex;align-items:center;min-height:44px;margin:.6rem 0;font-weight:600;cursor:pointer}.plan h3{margin:1.4rem 0 .4rem;font-size:1.05rem}.plan ul{max-width:70ch}
 @keyframes row{from{opacity:0;translate:0 .8rem}}
 td .v{display:block;font:400 1.05rem/1.4 var(--serif)}
 td .note{display:block;margin-top:.45rem;color:var(--mute);font-size:.93rem;max-width:62ch}
@@ -90,6 +90,8 @@ td.src{white-space:normal}
 <p class="provenance">The plan rests mainly on an 1824 inventory of Theodosia Ford's goods, made 44 years after that winter. The plan says the inventory shows some of what she owned in 1780, not all of it. No inventory from 1777 has been found. The plan picks pieces from the park's collection, and reproductions, to stand for what it argues the room held. It is a proposal, not a record of what stood here.</p>
 <p class="provenance">My room model shows the parlor as HABS recorded it in January 1935. That is a different moment from the plan. None of the items below is in my model.</p>
 <p class="provenance">MORR numbers are the park museum's catalog numbers, as printed in the plan. Items without one are described in the plan only as originals or reproductions.</p>
+<details class="planlist">
+<summary>Show the plan's list for this room</summary>
 <h3>Furniture</h3>
 <ul>
 <li>Table, MORR 7.2</li>
@@ -135,6 +137,7 @@ td.src{white-space:normal}
 <li>Paper, 200 sheets; blank books, 2; dividers, 1 pair; a map; a book</li>
 <li>Green baize table covers, 4</li>
 </ul>
+</details>
 </section>
 <p><a href="parlor-evidence.json">Download the data (JSON)</a></p>
 </main>
@@ -186,7 +189,7 @@ td.src{white-space:normal}
   $('filters').innerHTML=`<button type="button" data-k="all" aria-pressed="true">All ${E.length}</button>`+Object.entries(LEV).map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="false"><span class="mk" data-l="${k}" aria-hidden="true"></span>${l.n} ${counts[k]||0}</button>`).join('');
   const draw=()=>{
     const list=E.filter(e=>(level==='all'||e.evidence===level)&&(!query||(e.label+' '+e.value+' '+e.note).toLowerCase().includes(query)));
-    $('rows').innerHTML=list.map((e,i)=>`<tr role="row" style="animation-delay:${i*.045}s" data-id="${e.id}"><th role="rowheader" scope="row">${esc(e.label)}<br><a class="model-link" href="./?part=${e.id}">See in model<span class="sr">: ${esc(e.label)}</span></a>${CROPS[e.id]?`<img loading="lazy" src="crops/${e.id}.png" alt="Excerpt of HABS sheet ${CROPS[e.id].sheet}. ${esc(CROPS[e.id].caption)}.">`:''}</th><td role="cell"><span class="tag" style="background:var(${LEV[e.evidence].v})">${esc(LEV[e.evidence].n)}</span></td><td role="cell"><span class="v">${esc(e.value)}</span><span class="note">${esc(e.note)}</span></td><td role="cell" class="src">${srcs(e).map(s=>`<a href="${esc(s.url)}">Sheet ${s.sheet}<span class="sr"> for ${esc(e.label)}</span></a>`).join('')}</td><td role="cell"><div class="rev" role="group" aria-label="Review ${esc(e.label)}"><button type="button" data-r="ok" aria-pressed="${review.get(e.id)==='ok'}">Confirm</button><button type="button" data-r="flag" aria-pressed="${review.get(e.id)==='flag'}">Flag</button></div><span class="st" role="status">${review.label(e.id)}</span></td></tr>`).join('');
+    $('rows').innerHTML=list.map((e,i)=>`<tr role="row" style="animation-delay:${i*.045}s" data-id="${e.id}"><th role="rowheader" scope="row">${esc(e.label)}<br><a class="model-link" href="./?part=${e.id}">See in model<span class="sr">: ${esc(e.label)}</span></a>${CROPS[e.id]?`<img decoding="async" width="${CROPS[e.id].w}" height="${CROPS[e.id].h}" src="crops/${e.id}.png" alt="Excerpt of HABS sheet ${CROPS[e.id].sheet}. ${esc(CROPS[e.id].caption)}.">`:''}</th><td role="cell"><span class="tag" style="background:var(${LEV[e.evidence].v})">${esc(LEV[e.evidence].n)}</span></td><td role="cell"><span class="v">${esc(e.value)}</span><span class="note">${esc(e.note)}</span></td><td role="cell" class="src">${srcs(e).map(s=>`<a href="${esc(s.url)}">Sheet ${s.sheet}<span class="sr"> for ${esc(e.label)}</span></a>`).join('')}</td><td role="cell"><div class="rev" role="group" aria-label="Review ${esc(e.label)}"><button type="button" data-r="ok" aria-pressed="${review.get(e.id)==='ok'}">Confirm</button><button type="button" data-r="flag" aria-pressed="${review.get(e.id)==='flag'}">Flag</button></div><span class="st" role="status">${review.label(e.id)}</span></td></tr>`).join('');
     $('shown').textContent=list.length?`Showing ${list.length} of ${E.length} parts`:'No part matches that.';
   };
   $('filters').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;level=b.dataset.k;$('filters').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
